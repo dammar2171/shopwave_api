@@ -1,0 +1,40 @@
+import express from "express"
+import cors from "cors"
+import helmet from "helmet"
+import morgan from "morgan"
+import cookieParser from "cookie-parser"
+import { env } from "@/config/env"
+import { globalLimiter } from "@/middleware/rateLimiter"
+import { errorHandler, notFoundHandler } from "@/middleware/errorHandler"
+
+import authRoutes from "@/modules/auth/auth.routes"
+
+export const app = express()
+
+app.use(helmet())
+
+app.use(
+  cors({
+    origin: env.clientUrl,
+    credentials: true,
+  })
+)
+
+app.use(express.json())
+app.use(cookieParser())
+
+if (env.nodeEnv === "development") {
+  app.use(morgan("dev"))
+}
+
+app.use(globalLimiter)
+
+app.get("/health", (req, res) => {
+  res.status(200).json({ success: true, message: "ShopWave API is running" })
+})
+
+// Routes will be mounted here as we build each module
+app.use("/api/v1/auth", authRoutes)
+
+app.use(notFoundHandler)
+app.use(errorHandler)
