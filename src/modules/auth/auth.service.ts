@@ -1,8 +1,9 @@
 import { prisma } from "@/config/prisma"
 import { AppError } from "@/utils/AppError"
 import { hashPassword, comparePassword } from "@/utils/password"
-import { signAccessToken, signRefreshToken } from "@/utils/jwt"
+import { signAccessToken, signRefreshToken,verifyRefreshToken, } from "@/utils/jwt"
 import type { RegisterInput, LoginInput } from "./auth.validation"
+
 
 export async function registerUser(input: RegisterInput) {
   const existingUser = await prisma.user.findUnique({
@@ -70,4 +71,40 @@ async function issueTokensForUser(userId: string, role: "USER" | "ADMIN") {
   })
 
   return { user, accessToken, refreshToken }
+}
+
+
+export async function refreshAccessToken(refreshToken: string) {
+  let payload
+  try {
+    payload = verifyRefreshToken(refreshToken)
+  } catch {
+    throw new AppError("Invalid or expired refresh token", 401)
+  }
+
+  const storedToken = await prisma.refreshToken.findUnique({
+    where: { token: refreshToken },
+  })
+
+  if (!storedToken) {
+    throw new AppError("Refresh token not recognized", 401)
+  }
+
+  if (storedToken.expiresAt < new Date()) {
+    await prisma.refreshToken.delete({ where: { id: storedToken.id } })
+    throw new AppError("Refresh token has expired", 401)
+  }
+
+  const newAccessToken = signAccessToken({
+    userId: payload.userId,
+    role: payload.role,
+  })
+
+  return { accessToken: newAccessToken }
+}
+
+export async function logoutUser(refreshToken: string) {
+  await prisma.refreshToken.deleteMany({
+    where: { token: refreshToken },
+  })
 }

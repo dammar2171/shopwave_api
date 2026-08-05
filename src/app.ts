@@ -8,6 +8,7 @@ import { globalLimiter } from "@/middleware/rateLimiter"
 import { errorHandler, notFoundHandler } from "@/middleware/errorHandler"
 
 import authRoutes from "@/modules/auth/auth.routes"
+import productRoutes from "@/modules/products/product.routes"
 
 export const app = express()
 
@@ -35,6 +36,7 @@ app.get("/health", (req, res) => {
 
 // Routes will be mounted here as we build each module
 app.use("/api/v1/auth", authRoutes)
+app.use("/api/v1/products", productRoutes)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

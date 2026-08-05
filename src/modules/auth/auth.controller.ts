@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express"
 import { registerSchema, loginSchema } from "./auth.validation"
-import { registerUser, loginUser } from "./auth.service"
+import { registerUser, loginUser, refreshAccessToken, logoutUser } from "./auth.service"
 import { env } from "@/config/env"
 
 const REFRESH_COOKIE_OPTIONS = {
@@ -38,6 +38,45 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       success: true,
       message: "Logged in successfully",
       data: { user, accessToken },
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function refresh(req: Request, res: Response, next: NextFunction) {
+  try {
+    const refreshToken = req.cookies.refreshToken
+
+    if (!refreshToken) {
+      res.status(401).json({ success: false, message: "No refresh token provided" })
+      return
+    }
+
+    const { accessToken } = await refreshAccessToken(refreshToken)
+
+    res.status(200).json({
+      success: true,
+      data: { accessToken },
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function logout(req: Request, res: Response, next: NextFunction) {
+  try {
+    const refreshToken = req.cookies.refreshToken
+
+    if (refreshToken) {
+      await logoutUser(refreshToken)
+    }
+
+    res.clearCookie("refreshToken", REFRESH_COOKIE_OPTIONS)
+
+    res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
     })
   } catch (error) {
     next(error)
