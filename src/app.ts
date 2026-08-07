@@ -9,6 +9,8 @@ import { errorHandler, notFoundHandler } from "@/middleware/errorHandler"
 
 import authRoutes from "@/modules/auth/auth.routes"
 import productRoutes from "@/modules/products/product.routes"
+import categoryRoutes from "@/modules/categories/category.routes"
+import orderRoutes from "@/modules/orders/order.routes"
 
 export const app = express()
 
@@ -37,6 +39,8 @@ app.get("/health", (req, res) => {
 // Routes will be mounted here as we build each module
 app.use("/api/v1/auth", authRoutes)
 app.use("/api/v1/products", productRoutes)
+app.use("/api/v1/categories", categoryRoutes)
+app.use("/api/v1/orders", orderRoutes)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

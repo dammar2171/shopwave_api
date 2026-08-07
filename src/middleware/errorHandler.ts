@@ -1,27 +1,43 @@
-import { Request,Response,NextFunction } from "express";
-import {env} from '@/config/env'
-import { AppError } from "@/utils/AppError";
-import { success } from "zod";
+import type { Request, Response, NextFunction } from "express"
+import { ZodError } from "zod"
+import { AppError } from "@/utils/AppError"
+import { env } from "@/config/env"
 
-export const errorHandler = (err:Error,req:Request,res:Response,next:NextFunction)=>{
-  if(err  instanceof AppError){
-    return res.status(err.statusCode).json({
-      success:false,
-      message: err.message
+export function errorHandler(
+  err: Error,
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  if (err instanceof ZodError) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: err.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
     })
   }
-  console.log("UNEXPECTED_ERROR: ",err);
-  
+
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({
+      success: false,
+      message: err.message,
+    })
+  }
+
+  console.error("UNEXPECTED ERROR:", err)
+
   return res.status(500).json({
-    success:false,
-    message: env.nodeEnv === "development" ? err.message : "Something went wrong!"
+    success: false,
+    message: env.nodeEnv === "development" ? err.message : "Something went wrong",
   })
 }
 
-export function notFoundHandler(req:Request,res:Response){
-  return res.status(404).json({
-    success:false,
-    messsage:`Route ${req.originalUrl} not found`,
+export function notFoundHandler(req: Request, res: Response) {
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.originalUrl} not found`,
   })
 }
-

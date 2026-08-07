@@ -7,11 +7,11 @@ export const createProductSchema = z.object({
   originalPrice: z.number().positive().optional(),
   costPrice: z.number().min(0, "Cost price cannot be negative"),
   sku: z.string().min(3, "SKU must be at least 3 characters"),
-  image: z.string().url("Enter a valid image URL"),
+  image: z.url("Enter a valid image URL"),
   stock: z.number().int().min(0, "Stock cannot be negative"),
   lowStockThreshold: z.number().int().min(0).default(10),
   isActive: z.boolean().default(true),
-  categoryId: z.string().uuid("Invalid category"),
+  categoryId: z.uuid("Invalid category"),
 })
 
 export type CreateProductInput = z.infer<typeof createProductSchema>
