@@ -1,7 +1,7 @@
 import type { Response, NextFunction } from "express"
 import type { AuthenticatedRequest } from "@/middleware/auth"
-import { updateUserRoleSchema, updateUserStatusSchema, userQuerySchema } from "./user.validation"
-import { getUsers, updateUserRole, updateUserStatus } from "./user.service"
+import { updateUserRoleSchema, updateUserStatusSchema, userQuerySchema,updateMyProfileSchema } from "./user.validation"
+import { getUsers, updateUserRole, updateUserStatus,updateMyProfile } from "./user.service"
 import { AppError } from "@/utils/AppError"
 
 export async function list(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -52,6 +52,23 @@ export async function updateStatus(req: AuthenticatedRequest, res: Response, nex
     res.status(200).json({
       success: true,
       message: "User status updated successfully",
+      data: user,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function updateMe(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new AppError("Unauthorized", 401)
+
+    const input = updateMyProfileSchema.parse(req.body)
+    const user = await updateMyProfile(req.user.userId, input)
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
       data: user,
     })
   } catch (error) {

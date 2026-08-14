@@ -1,6 +1,6 @@
 import { prisma } from "@/config/prisma"
 import { AppError } from "@/utils/AppError"
-import type { UpdateUserRoleInput, UpdateUserStatusInput, UserQuery } from "./user.validation"
+import type { UpdateUserRoleInput, UpdateUserStatusInput, UserQuery,UpdateMyProfileInput } from "./user.validation"
 
 const SAFE_USER_SELECT = {
   id: true,
@@ -79,6 +79,23 @@ export async function updateUserStatus(
   return prisma.user.update({
     where: { id },
     data: { status: input.status },
+    select: SAFE_USER_SELECT,
+  })
+}
+
+export async function updateMyProfile(userId: string, input: UpdateMyProfileInput) {
+  if (input.email) {
+    const existing = await prisma.user.findFirst({
+      where: { email: input.email, NOT: { id: userId } },
+    })
+    if (existing) {
+      throw new AppError("This email is already in use", 409)
+    }
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: { name: input.name, email: input.email },
     select: SAFE_USER_SELECT,
   })
 }

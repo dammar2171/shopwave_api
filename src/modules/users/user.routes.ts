@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { list, updateRole, updateStatus } from "./user.controller"
 import { protect, authorize } from "@/middleware/auth"
+import { updateMe } from "./user.controller"
 import type { AuthenticatedRequest } from "@/middleware/auth"
 import type { Response, NextFunction } from "express"
 import { prisma } from "@/config/prisma"
@@ -38,7 +39,32 @@ router.get("/me", protect, async (req: AuthenticatedRequest, res: Response, next
   }
 })
 
-router.use(protect, authorize("ADMIN"))
+
+/**
+ * @openapi
+ * /users/me:
+ *   patch:
+ *     tags: [Users]
+ *     summary: Update the logged-in user's own name and email
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, email]
+ *             properties:
+ *               name: { type: string }
+ *               email: { type: string }
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       409:
+ *         description: Email already in use
+ */
+router.patch("/me", protect, updateMe)
 
 router.use(protect, authorize("ADMIN"))
 
@@ -130,5 +156,6 @@ router.patch("/:id/role", updateRole)
  *         description: User not found
  */
 router.patch("/:id/status", updateStatus)
+
 
 export default router
