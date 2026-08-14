@@ -17,6 +17,7 @@ import userRoutes from "@/modules/users/user.routes"
 import reviewRoutes from "@/modules/reviews/review.routes"
 import contactRoutes from "@/modules/contact/contact.routes"
 import dashboardRoutes from "@/modules/dashboard/dashboard.routes"
+import settingsRoutes from "@/modules/settings/settings.routes"
 
 
 export const app = express()
@@ -55,6 +56,7 @@ app.use("/api/v1/users", userRoutes)
 app.use("/api/v1/reviews", reviewRoutes)
 app.use("/api/v1/contact", contactRoutes)
 app.use("/api/v1/dashboard", dashboardRoutes)
+app.use("/api/v1/settings", settingsRoutes)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

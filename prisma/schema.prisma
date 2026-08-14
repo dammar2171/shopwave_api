@@ -176,3 +176,24 @@ model ContactMessage {
 
   @@map("contact_messages")
 }
+
+model Settings {
+  id                     String   @id @default(uuid())
+  storeName              String   @default("ShopWave")
+  storeEmail             String   @default("support@shopwave.com")
+  storePhone             String   @default("")
+  storeAddress           String   @default("")
+  currency               String   @default("USD")
+
+  flatShippingRate       Decimal  @default(5.00) @db.Decimal(10, 2)
+  freeShippingThreshold  Decimal  @default(50.00) @db.Decimal(10, 2)
+  taxRatePercent         Decimal  @default(0) @db.Decimal(5, 2)
+
+  emailOnNewOrder        Boolean  @default(true)
+  emailOnLowStock        Boolean  @default(true)
+  emailOnNewReview       Boolean  @default(false)
+
+  updatedAt              DateTime @updatedAt
+
+  @@map("settings")
+}
