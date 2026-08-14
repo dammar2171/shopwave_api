@@ -2,7 +2,7 @@ import { prisma } from "@/config/prisma"
 import { AppError } from "@/utils/AppError"
 import { hashPassword, comparePassword } from "@/utils/password"
 import { signAccessToken, signRefreshToken,verifyRefreshToken, } from "@/utils/jwt"
-import type { RegisterInput, LoginInput } from "./auth.validation"
+import type { RegisterInput, LoginInput,ChangePasswordInput } from "./auth.validation"
 
 
 export async function registerUser(input: RegisterInput) {
@@ -107,4 +107,28 @@ export async function logoutUser(refreshToken: string) {
   await prisma.refreshToken.deleteMany({
     where: { token: refreshToken },
   })
+}
+
+export async function changePassword(userId: string, input: ChangePasswordInput) {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+
+  if (!user) {
+    throw new AppError("User not found", 404)
+  }
+
+  const isCurrentPasswordValid = await comparePassword(input.currentPassword, user.password)
+
+  if (!isCurrentPasswordValid) {
+    throw new AppError("Current password is incorrect", 401)
+  }
+
+  const hashedPassword = await hashPassword(input.newPassword)
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { password: hashedPassword },
+  })
+
+  // Invalidate all existing sessions for security — force re-login everywhere
+  await prisma.refreshToken.deleteMany({ where: { userId } })
 }

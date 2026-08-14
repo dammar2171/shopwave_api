@@ -1,6 +1,8 @@
 import { Router } from "express"
 import { register, login, refresh, logout } from "./auth.controller"
 import { authLimiter } from "@/middleware/rateLimiter"
+import { protect } from "@/middleware/auth"
+import { changePasswordHandler } from "./auth.controller"
 
 const router = Router()
 
@@ -88,5 +90,31 @@ router.post("/refresh", refresh)
  *         description: Logged out successfully
  */
 router.post("/logout", logout)
+
+/**
+ * @openapi
+ * /auth/change-password:
+ *   patch:
+ *     tags: [Auth]
+ *     summary: Change the logged-in user's password
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             properties:
+ *               currentPassword: { type: string }
+ *               newPassword: { type: string }
+ *     responses:
+ *       200:
+ *         description: Password changed, all sessions invalidated
+ *       401:
+ *         description: Current password is incorrect
+ */
+router.patch("/change-password", protect, changePasswordHandler)
 
 export default router

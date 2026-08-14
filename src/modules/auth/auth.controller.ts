@@ -1,7 +1,9 @@
 import type { Request, Response, NextFunction } from "express"
-import { registerSchema, loginSchema } from "./auth.validation"
-import { registerUser, loginUser, refreshAccessToken, logoutUser } from "./auth.service"
+import { registerSchema, loginSchema,changePasswordSchema } from "./auth.validation"
+import { registerUser, loginUser, refreshAccessToken, logoutUser,changePassword } from "./auth.service"
 import { env } from "@/config/env"
+import { AppError } from "@/utils/AppError"
+import type { AuthenticatedRequest } from "@/middleware/auth"
 
 const REFRESH_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -77,6 +79,28 @@ export async function logout(req: Request, res: Response, next: NextFunction) {
     res.status(200).json({
       success: true,
       message: "Logged out successfully",
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function changePasswordHandler(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    if (!req.user) throw new AppError("Unauthorized", 401)
+
+    const input = changePasswordSchema.parse(req.body)
+    await changePassword(req.user.userId, input)
+
+    res.clearCookie("refreshToken", REFRESH_COOKIE_OPTIONS)
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully. Please log in again.",
     })
   } catch (error) {
     next(error)
