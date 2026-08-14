@@ -1,8 +1,44 @@
 import { Router } from "express"
 import { list, updateRole, updateStatus } from "./user.controller"
 import { protect, authorize } from "@/middleware/auth"
+import type { AuthenticatedRequest } from "@/middleware/auth"
+import type { Response, NextFunction } from "express"
+import { prisma } from "@/config/prisma"
+import { AppError } from "@/utils/AppError"
+
 
 const router = Router()
+
+/**
+ * @openapi
+ * /users/me:
+ *   get:
+ *     tags: [Users]
+ *     summary: Get the currently logged-in user's own profile
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Current user profile
+ */
+router.get("/me", protect, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new AppError("Unauthorized", 401)
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { id: true, name: true, email: true, role: true },
+    })
+
+    if (!user) throw new AppError("User not found", 404)
+
+    res.status(200).json({ success: true, data: user })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.use(protect, authorize("ADMIN"))
 
 router.use(protect, authorize("ADMIN"))
 
